@@ -1413,39 +1413,64 @@ body[data-page="nosotras"] .nosotras-item p {
 }
 
 .aroma-tip {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 10px);
-    transform: translateX(-50%) translateY(6px);
+    --arrow-left: 50%;
+    position: fixed;
+    left: 12px;
+    top: 12px;
+    transform: translateY(6px);
     width: max-content;
-    max-width: min(290px, 78vw);
+    max-width: calc(100vw - 24px);
     padding: 11px 14px;
     border-radius: 14px;
     background: var(--card);
     color: var(--ink);
     border: 1px solid var(--rose);
-    box-shadow: 0 10px 26px rgba(42, 31, 32, 0.18);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     font-family: Inter, system-ui, sans-serif;
     font-size: 13px;
     font-weight: 400;
     line-height: 1.45;
     text-align: left;
     white-space: normal;
-    z-index: 45;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    z-index: 9999;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
 }
 
 .aroma-tip::after {
     content: "";
     position: absolute;
     top: 100%;
-    left: 50%;
+    left: var(--arrow-left);
     transform: translateX(-50%);
     border: 6px solid transparent;
     border-top-color: var(--rose);
+}
+
+.aroma-tip.is-below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--rose);
+}
+
+.aroma-tip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+@media (max-width: 640px) {
+    .aroma-tip {
+        max-width: calc(100vw - 24px);
+        font-size: 12.5px;
+        padding: 10px 12px;
+        border-radius: 12px;
+    }
 }
 
 .has-aroma-tip:hover .aroma-tip,

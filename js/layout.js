@@ -74,10 +74,85 @@ function getAromaDescription(labelText, isJabon = false) {
   return null;
 }
 
+function positionAromaTooltip(triggerEl) {
+  const tip = triggerEl?._aromaTip;
+  if (!tip) return;
+
+  const pad = 12;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const maxW = Math.min(280, vw - pad * 2);
+
+  tip.style.width = 'max-content';
+  tip.style.maxWidth = `${maxW}px`;
+  tip.style.left = `${pad}px`;
+  tip.style.top = '12px';
+
+  const trigRect = triggerEl.getBoundingClientRect();
+  const tipRect = tip.getBoundingClientRect();
+  const tipW = Math.min(tipRect.width || maxW, maxW);
+  const tipH = tipRect.height || 80;
+
+  const idealCenter = trigRect.left + trigRect.width / 2;
+  const leftPos = Math.max(pad, Math.min(vw - pad - tipW, idealCenter - tipW / 2));
+
+  let topPos = trigRect.top - tipH - 10;
+  let placeBelow = false;
+  if (topPos < 76) {
+    topPos = trigRect.bottom + 10;
+    placeBelow = true;
+  }
+
+  const arrowLeft = Math.max(14, Math.min(tipW - 14, idealCenter - leftPos));
+
+  tip.style.left = `${Math.round(leftPos)}px`;
+  tip.style.top = `${Math.round(topPos)}px`;
+  tip.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+  tip.classList.toggle('is-below', placeBelow);
+}
+
+function showAromaTooltip(triggerEl) {
+  document.querySelectorAll('.aroma-tip.is-visible').forEach((other) => {
+    if (other !== triggerEl?._aromaTip) {
+      other.classList.remove('is-visible');
+    }
+  });
+  if (!triggerEl?._aromaTip) return;
+  positionAromaTooltip(triggerEl);
+  requestAnimationFrame(() => {
+    positionAromaTooltip(triggerEl);
+    triggerEl._aromaTip.classList.add('is-visible');
+  });
+}
+
+function hideAromaTooltip(triggerEl) {
+  if (triggerEl?._aromaTip) {
+    triggerEl._aromaTip.classList.remove('is-visible');
+  }
+}
+
+function attachAromaTip(el, desc) {
+  if (!el || el.dataset.aromaBound) return;
+  el.dataset.aromaBound = '1';
+  el.classList.add('has-aroma-tip');
+
+  const tip = document.createElement('span');
+  tip.className = 'aroma-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.textContent = desc;
+  document.body.appendChild(tip);
+  el._aromaTip = tip;
+
+  el.addEventListener('mouseenter', () => showAromaTooltip(el));
+  el.addEventListener('mouseleave', () => hideAromaTooltip(el));
+  el.addEventListener('focusin', () => showAromaTooltip(el));
+  el.addEventListener('focusout', () => hideAromaTooltip(el));
+  el.addEventListener('click', () => showAromaTooltip(el));
+  el.addEventListener('touchstart', () => showAromaTooltip(el), { passive: true });
+}
+
 function initAromaHoverDescriptions() {
   document.querySelectorAll('.op label').forEach((label) => {
     if (label.dataset.aromaBound) return;
-
     const text = label.textContent.trim();
     const productContainer = label.closest('.blk, .cd, section');
     const title = normalizeAromaText(productContainer?.querySelector('h1, h2, h3')?.textContent || '');
@@ -86,39 +161,40 @@ function initAromaHoverDescriptions() {
     const desc = getAromaDescription(text, isJabon);
     if (!desc) return;
 
-    label.dataset.aromaBound = '1';
-    label.classList.add('has-aroma-tip');
     label.setAttribute('aria-label', `${text}: ${desc}`);
-
-    const tip = document.createElement('span');
-    tip.className = 'aroma-tip';
-    tip.setAttribute('role', 'tooltip');
-    tip.textContent = desc;
-    label.appendChild(tip);
+    attachAromaTip(label, desc);
   });
 
   document.querySelectorAll('.cd').forEach((card) => {
-    if (card.dataset.aromaCardBound) return;
     const h3 = card.querySelector('h3');
-    if (!h3) return;
+    if (!h3 || h3.dataset.aromaBound) return;
 
     const titleText = h3.textContent.trim();
     const isJabon = document.body.dataset.page === 'skin' || normalizeAromaText(titleText).includes('jabon');
     const desc = getAromaDescription(titleText, isJabon);
     if (!desc) return;
 
-    card.dataset.aromaCardBound = '1';
-    h3.classList.add('has-aroma-tip');
-    const tip = document.createElement('span');
-    tip.className = 'aroma-tip';
-    tip.setAttribute('role', 'tooltip');
-    tip.textContent = desc;
-    h3.appendChild(tip);
+    attachAromaTip(h3, desc);
   });
 }
 
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.has-aroma-tip').forEach((el) => {
+    if (el._aromaTip?.classList.contains('is-visible')) {
+      positionAromaTooltip(el);
+    }
+  });
+}, { passive: true });
+
+window.addEventListener('scroll', () => {
+  document.querySelectorAll('.has-aroma-tip').forEach((el) => {
+    if (el._aromaTip?.classList.contains('is-visible')) {
+      positionAromaTooltip(el);
+    }
+  });
+}, { passive: true });
+
 function enhanceContactLinks() {
-  // 1. Enlaces externos de WhatsApp e Instagram (fuera de footer, .wa y #cart)
   document.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp.com"], a[href*="instagram.com"]').forEach((link) => {
     if (link.closest('footer, .wa, #cart')) return;
     if (link.querySelector('svg')) return;
@@ -128,7 +204,6 @@ function enhanceContactLinks() {
     link.insertAdjacentHTML('afterbegin', isIg ? IG_ICON_SVG : WA_ICON_SVG);
   });
 
-  // 2. Bloque de contacto en "Cómo pedir" (.ig)
   document.querySelectorAll('.ig .pedir-wa, .ig h2').forEach((el) => {
     if (el.querySelector('svg')) return;
     const txt = (el.textContent || '').toLowerCase();
