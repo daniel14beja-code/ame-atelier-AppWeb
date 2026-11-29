@@ -30,6 +30,93 @@ applyTheme(getSavedTheme() === 'dark' ? 'dark' : 'light');
 const WA_ICON_SVG = `<svg class="ico-wa" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>`;
 const IG_ICON_SVG = `<svg class="ico-ig" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>`;
 
+const DESCRIPCIONES_AROMAS = {
+  "Avena y Miel": "Un abrazo dulce para tu piel. Su aroma a miel te envuelve con calidez, mientras la avena suaviza con delicadeza y la miel ayuda a mantener tu piel hidratada. Es ideal para pieles secas o sensibles que necesitan un poco de calma y cariño.",
+  "Arroz y Leche": "Suave como una caricia. Tiene un aroma delicado a vainilla, como leche tibia, y el arroz exfolia muy suave mientras la leche y la vitamina E dejan tu piel fresca e hidratada. Es perfecto para pieles normales a secas que disfrutan de los cuidados delicados.",
+  "Carbón Activado": "Frescura que se siente desde el primer momento. Su aroma a menta te despierta, mientras el carbón activado limpia en profundidad y ayuda a retirar impurezas y el exceso de grasa. Es una gran opción para pieles grasas o mixtas, y también para quienes buscan un jabón fresco y limpio.",
+  "Vainilla": "Una calidez que se siente como un abrazo. Su aroma dulce y suave llena el ambiente de confort y ternura. Queda perfecta en la sala, en la habitación o en ese rincón donde te gusta leer con calma.",
+  "Lavanda": "Un suspiro de tranquilidad. Su aroma suave invita a soltar el día y descansar. Es ideal para el dormitorio, el baño o cualquier espacio donde quieras relajarte antes de dormir.",
+  "Coco": "Dulzura tropical para tus días. Su aroma suave y veraniego trae a tu casa una sensación de descanso y vacaciones. Va muy bien en el baño, en la sala o en tu rincón de spa en casa.",
+  "Café": "El aroma que hace sentir el hogar más acogedor. Su toque cálido da energía y ayuda a concentrarte. Es ideal para la cocina, el comedor, el estudio o la oficina.",
+  "Limón-vainilla": "Frescura con un fondo dulce y amable. Su aroma alegre y limpio llena de luz los espacios. Es perfecta para la cocina, el baño, la entrada o cualquier lugar donde entre mucha claridad.",
+  "Miel": "Un aroma dulce y natural que envuelve con cariño. Crea un ambiente cálido y cercano, ideal para la sala, el comedor o la habitación, cuando quieres que tu casa se sienta como un abrazo.",
+  "Mango": "Representa alegría, energía y verano. Es un aroma dulce y tropical que levanta el ánimo y llena el ambiente de vitalidad.",
+  "Fiesta de flores": "Representa frescura, delicadeza y celebración. Es un bouquet floral suave que evoca un jardín en primavera y trae calma y buena energía a tu espacio."
+};
+
+const DESCRIPCION_JABON_COCO = "Un pequeño viaje a la playa en tu ducha. Su aroma a coco, dulce y tropical, acompaña una limpieza suave que no reseca y deja tu piel agradable al tacto. Va muy bien con pieles normales o secas que buscan un momento de descanso.";
+const DESCRIPCION_JABON_CAFE = "El despertar que tu piel necesita. Huele a café recién molido y, gracias al café en su interior, exfolia con suavidad para dejar tu piel lisa y renovada. Es ideal para pieles normales o mixtas, y para cuidar codos y rodillas con cariño. Es perfecto para las mañanas.";
+
+function normalizeAromaText(str) {
+  return (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function getAromaDescription(labelText, isJabon = false) {
+  const clean = normalizeAromaText(labelText);
+  if (!clean) return null;
+
+  if (isJabon) {
+    if (clean.includes('coco')) return DESCRIPCION_JABON_COCO;
+    if (clean.includes('cafe')) return DESCRIPCION_JABON_CAFE;
+  }
+
+  const keys = Object.keys(DESCRIPCIONES_AROMAS).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    const normKey = normalizeAromaText(key);
+    if (clean === normKey || clean.includes(normKey)) {
+      return DESCRIPCIONES_AROMAS[key];
+    }
+  }
+  return null;
+}
+
+function initAromaHoverDescriptions() {
+  document.querySelectorAll('.op label').forEach((label) => {
+    if (label.dataset.aromaBound) return;
+
+    const text = label.textContent.trim();
+    const productContainer = label.closest('.blk, .cd, section');
+    const title = normalizeAromaText(productContainer?.querySelector('h1, h2, h3')?.textContent || '');
+    const isJabon = document.body.dataset.page === 'skin' || title.includes('jabon');
+
+    const desc = getAromaDescription(text, isJabon);
+    if (!desc) return;
+
+    label.dataset.aromaBound = '1';
+    label.classList.add('has-aroma-tip');
+    label.setAttribute('aria-label', `${text}: ${desc}`);
+
+    const tip = document.createElement('span');
+    tip.className = 'aroma-tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.textContent = desc;
+    label.appendChild(tip);
+  });
+
+  document.querySelectorAll('.cd').forEach((card) => {
+    if (card.dataset.aromaCardBound) return;
+    const h3 = card.querySelector('h3');
+    if (!h3) return;
+
+    const titleText = h3.textContent.trim();
+    const isJabon = document.body.dataset.page === 'skin' || normalizeAromaText(titleText).includes('jabon');
+    const desc = getAromaDescription(titleText, isJabon);
+    if (!desc) return;
+
+    card.dataset.aromaCardBound = '1';
+    h3.classList.add('has-aroma-tip');
+    const tip = document.createElement('span');
+    tip.className = 'aroma-tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.textContent = desc;
+    h3.appendChild(tip);
+  });
+}
+
 function enhanceContactLinks() {
   // 1. Enlaces externos de WhatsApp e Instagram (fuera de footer, .wa y #cart)
   document.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp.com"], a[href*="instagram.com"]').forEach((link) => {
@@ -109,6 +196,16 @@ function buildLayout() {
   Cart.render();
   syncCustomerFields();
   enhanceContactLinks();
+  initAromaHoverDescriptions();
+
+  const mainEl = document.getElementById('main');
+  if (mainEl && !mainEl.dataset.aromaObserved) {
+    mainEl.dataset.aromaObserved = '1';
+    new MutationObserver(() => initAromaHoverDescriptions()).observe(mainEl, {
+      childList: true,
+      subtree: true
+    });
+  }
 
   const persistCustomerInput = () => {
     Cart.saveCustomer($('#nm')?.value || '', $('#ad')?.value || '');
@@ -156,4 +253,5 @@ function buildLayout() {
 }
 buildLayout();
 enhanceContactLinks();
+initAromaHoverDescriptions();
 reveal();

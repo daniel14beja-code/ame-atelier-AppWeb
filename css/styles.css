@@ -1384,3 +1384,73 @@ body[data-page="nosotras"] .nosotras-item p {
         0 2px 10px rgba(255, 253, 252, 0.85),
         0 0 18px rgba(255, 253, 252, 0.75);
 }
+
+/* Permitir que el tooltip flotante sobresalga sin recortarse */
+.blk,
+.cd {
+    overflow: visible;
+}
+
+.blk .bm,
+.blk .bi {
+    border-radius: 24px 0 0 24px;
+}
+
+.cd .bi {
+    border-radius: 20px 20px 0 0;
+}
+
+@media (max-width: 820px) {
+    .blk .bm,
+    .blk .bi {
+        border-radius: 24px 24px 0 0;
+    }
+}
+
+/* Tooltip al pasar el cursor sobre cualquier aroma o jabón */
+.has-aroma-tip {
+    position: relative;
+}
+
+.aroma-tip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    transform: translateX(-50%) translateY(6px);
+    width: max-content;
+    max-width: min(290px, 78vw);
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--rose);
+    box-shadow: 0 10px 26px rgba(42, 31, 32, 0.18);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    z-index: 45;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+
+.aroma-tip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: var(--rose);
+}
+
+.has-aroma-tip:hover .aroma-tip,
+.has-aroma-tip:focus-within .aroma-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
